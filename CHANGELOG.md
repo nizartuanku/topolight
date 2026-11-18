@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **New licence keys start with `HXW1-`.** Keys issued before November 2026 start with `SNTL1-`; they carry the same signed payload and stay valid in this and every later release, with no action needed.
+
 ## 0.4.7 — 2026-11-09
 
 - Fixed: the released 0.4.6 tarball's README still told readers to `docker run` the

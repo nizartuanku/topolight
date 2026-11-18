@@ -1506,7 +1506,7 @@
         }
       } else if (tab === 'license') {
         const lic = await get('/api/license');
-        const key = h('textarea', { rows: 4, placeholder: 'SNTL1-…', disabled: !isAdmin });
+        const key = h('textarea', { rows: 4, placeholder: 'HXW1-… or SNTL1-…', disabled: !isAdmin });
         const out = h('div', { class: 'small' });
         const caps = lic.caps;
         const inst = lic.instance || '';

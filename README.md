@@ -160,7 +160,7 @@ Everything is a flag or an environment variable (`topolight -h`). The ones you w
 -data ~/.topolight          state, metrics, logs, licence
 -syslog-listen :514         syslog UDP+TCP ("" disables)
 -trap-listen :162           SNMP trap UDP ("" disables)
--license SNTL1-...          licence key (or TOPOLIGHT_LICENSE, or <data>/license.key, or paste it in Admin → Licence)
+-license HXW1-...          licence key (or TOPOLIGHT_LICENSE, or <data>/license.key, or paste it in Admin → Licence)
 -smtp-host / -smtp-from     e-mail notifications;  -telegram-token, -webhook-secret for the others
 -tls-cert / -tls-key        serve HTTPS directly
 ```

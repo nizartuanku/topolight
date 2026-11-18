@@ -129,3 +129,27 @@ func TestInstanceIDFile(t *testing.T) {
 		t.Fatal("SameInstance")
 	}
 }
+
+// Keys issued before November 2026 carry SNTL1-. Both prefixes must resolve,
+// forever; any other prefix degrades to Free.
+func TestLegacyPrefixStillValid(t *testing.T) {
+	pubB64, priv := keypair(t)
+	key, err := Encode(Claims{Product: Product, Tier: TierPro, Licensee: "ACME", IssuedAt: time.Now().Unix()}, priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(key, "HXW1-") {
+		t.Fatalf("Encode must emit HXW1-, got %.8q", key)
+	}
+	body := strings.TrimPrefix(key, "HXW1-")
+	for _, k := range []string{key, "SNTL1-" + body, "  SNTL1-" + body + "\n"} {
+		if st := resolveWith(k, pubB64, AnyInstance, time.Now()); !st.Valid || st.Tier != TierPro {
+			t.Fatalf("%.8q must be valid pro: %+v", k, st)
+		}
+	}
+	for _, k := range []string{"XYZ1-" + body, body, "HXW1-SNTL1-" + body} {
+		if st := resolveWith(k, pubB64, AnyInstance, time.Now()); st.Valid || st.Tier != TierFree {
+			t.Fatalf("%.8q must degrade to free: %+v", k, st)
+		}
+	}
+}

@@ -110,7 +110,7 @@ if [ ! -f "$CONF_DIR/topolight.env" ]; then
 # HTTPS (-tls-cert/-tls-key or a reverse proxy) before exposing it widely.
 TOPOLIGHT_OPTS=-listen 0.0.0.0:8433 -data $DATA_DIR -syslog-listen :514 -trap-listen :162 -flow-listen :2055 -sflow-listen :6343 -syslog-tls-listen :6514 -cluster-listen :8434${JOIN:+ -join $JOIN -node-role $ROLE}
 # Licence key (Pro/Team) — or paste it in Admin → Licence:
-#TOPOLIGHT_LICENSE=SNTL1-...
+#TOPOLIGHT_LICENSE=HXW1-...
 ${JOIN:+# Join token (used on the first start only; the node remembers its membership afterwards)
 TOPOLIGHT_JOIN_TOKEN=$TOKEN}
 EOF

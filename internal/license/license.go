@@ -19,9 +19,24 @@ import (
 	"time"
 )
 
-// KeyPrefix is the wire prefix of every Hexward licence key. It is protocol,
-// not branding, and is unchanged across the line so existing keys stay valid.
-const KeyPrefix = "SNTL1-"
+// KeyPrefix is the wire prefix that Encode writes on every new Hexward licence
+// key. Keys issued before November 2026 carry LegacyKeyPrefix with the same
+// payload and signature; parse accepts both, permanently, so a key that has
+// already shipped never breaks.
+const (
+	KeyPrefix       = "HXW1-"
+	LegacyKeyPrefix = "SNTL1-"
+)
+
+// trimKeyPrefix strips a supported key prefix; ok is false for anything else.
+func trimKeyPrefix(key string) (body string, ok bool) {
+	for _, p := range [...]string{KeyPrefix, LegacyKeyPrefix} {
+		if rest, found := strings.CutPrefix(key, p); found {
+			return rest, true
+		}
+	}
+	return "", false
+}
 
 // Product is the module id this binary validates keys for.
 const Product = "topolight"
@@ -137,10 +152,11 @@ func Encode(claims Claims, priv ed25519.PrivateKey) (string, error) {
 func parse(key string, pub ed25519.PublicKey) (Claims, error) {
 	var c Claims
 	key = strings.TrimSpace(key)
-	if !strings.HasPrefix(key, KeyPrefix) {
+	body, ok := trimKeyPrefix(key)
+	if !ok {
 		return c, fmt.Errorf("unrecognised key format")
 	}
-	parts := strings.Split(strings.TrimPrefix(key, KeyPrefix), ".")
+	parts := strings.Split(body, ".")
 	if len(parts) != 2 {
 		return c, fmt.Errorf("malformed key")
 	}
