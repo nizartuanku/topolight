@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.4.8 — 2026-12-02
 
 - **New licence keys start with `HXW1-`.** Keys issued before November 2026 start with `SNTL1-`; they carry the same signed payload and stay valid in this and every later release, with no action needed.
+- Docs: the README footer no longer links to a TikTok account.
 
 ## 0.4.7 — 2026-11-09
 

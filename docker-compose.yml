@@ -1,7 +1,7 @@
 services:
   topolight:
     build: .
-    image: topolight:0.4.7
+    image: topolight:0.4.8
     container_name: topolight
     restart: unless-stopped
     ports:
