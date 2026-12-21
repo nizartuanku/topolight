@@ -3,8 +3,9 @@
 # Trigger:  git tag vX.Y.Z && git push origin vX.Y.Z
 #
 # TopoLight is standard-library only (CGO off), so the archive is the same
-# `make dist` output documented in docs/INSTALL.md, limited to linux/amd64 as
-# in earlier releases. No ISSUER_PUBKEY here: this is always the Free edition.
+# `make dist` output documented in docs/INSTALL.md, for all five platforms:
+# install.sh serves linux/arm64 too, so that archive must be in every release.
+# No ISSUER_PUBKEY here: this is always the Free edition.
 name: release
 
 on:
@@ -29,7 +30,7 @@ jobs:
           test "v$v" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != version $v"; exit 1; }
 
       - name: Build (vet + race tests run inside make dist)
-        run: make dist TARGETS=linux/amd64
+        run: make dist
 
       - name: Smoke test
         run: |
@@ -52,7 +53,7 @@ jobs:
             echo '```sh'
             echo "curl -LO https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${a}"
             echo "curl -LO https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/SHA256SUMS"
-            echo "sha256sum -c SHA256SUMS"
+            echo "grep ${a} SHA256SUMS | sha256sum -c -"
             echo "tar xzf ${a} && cd topolight_${v}_linux_amd64"
             echo '```'
             echo
@@ -65,5 +66,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/SHA256SUMS \
+          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.zip dist/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --title "TopoLight ${v}" --notes-file notes.md --latest

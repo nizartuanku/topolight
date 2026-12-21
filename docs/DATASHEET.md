@@ -1,8 +1,8 @@
-# TopoLight 0.4 — Technical datasheet
+# TopoLight 0.5 — Technical datasheet
 
 Self-hosted network monitoring with a live LLDP/CDP topology map. One static binary, embedded storage, offline licence. This sheet lists exactly what TopoLight collects, what it shows, what it needs, and what it does not do yet — so you can compare it with other tools on facts.
 
-*Edition covered: 0.4.x (Free, Pro, Team share one binary). Numbers marked "measured" come from the 1,500-device simulated estate used for release testing; nothing else is estimated.*
+*Edition covered: 0.5.x (Free, Pro, Team share one binary). Numbers marked "measured" come from the 1,500-device simulated estate used for release testing; nothing else is estimated.*
 
 ## 1. Data sources and protocols
 
@@ -66,7 +66,7 @@ Self-hosted network monitoring with a live LLDP/CDP topology map. One static bin
 | Everything in §1–2, plus Telegram and signed webhook, maintenance windows, admin / operator / viewer roles, JSON export API | ✓ | ✓ | ✓ |
 | Price | $0 (GitHub) | $99 / month | $249 / month |
 
-One binary for all three and no feature gating — tiers differ only in capacity and history; an offline Ed25519 licence key raises the caps. Keys are issued for the installation's **Instance ID** (Admin → Licence; a cluster shares one) and are refused elsewhere. Over the cap, the newest devices are marked *not monitored* and the API answers `402` with a readable message — nothing breaks, nothing is deleted. A missing, expired or foreign-instance key runs as Free.
+One binary for all three. Monitoring is the same in every edition: the tiers differ in capacity and history, and in reports (Free reports carry a "Free edition" line, scheduled and comparison reports need Pro or Team, white-label needs Team). An offline Ed25519 licence key unlocks the tier. Keys are issued for the installation's **Instance ID** (Admin → Licence; a cluster shares one) and are refused elsewhere. Over the cap, the newest devices are marked *not monitored* and the API answers `402` with a readable message — nothing breaks, nothing is deleted. A missing, expired or foreign-instance key runs as Free.
 
 ## 4. Server requirements
 
@@ -108,7 +108,7 @@ Honest limits: one leader runs the one state engine, so a cluster raises polling
 
 Stated as differences, not verdicts — each of these tools is good at things TopoLight does not attempt.
 
-| | TopoLight 0.4 | LibreNMS | Zabbix | PRTG |
+| | TopoLight 0.5 | LibreNMS | Zabbix | PRTG |
 |---|---|---|---|---|
 | Install footprint | 1 static binary, embedded stores, one directory to back up | PHP + MySQL/MariaDB + RRD + poller workers | Server + database (PostgreSQL/MySQL) + frontend + agents/proxies | Windows core server + probes |
 | Topology | Drawn from LLDP/CDP with confidence scores; roles inferred; 3D/2D live map | Discovery-based maps and plugins | Manual/network maps, discovery rules | Auto-discovery, sensor tree, maps |

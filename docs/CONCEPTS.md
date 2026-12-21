@@ -43,7 +43,7 @@ Not a server or application monitor. It watches network devices only, on purpose
 ## One limit you should know before judging it
 The topology comes from LLDP and CDP. A device that speaks neither — many ISP-provided routers, unmanaged switches — cannot tell TopoLight who its neighbours are. It will still be monitored, but it appears at the edge of the map rather than wired into it. That is the honest boundary of the approach, and it is stated in the product rather than papered over.
 ## The part that is free
-The free edition monitors 25 devices with every feature — the map, the suppression, flows, backups, all of it. Nothing is gated. What Pro and Team add is capacity (500 and 1,500 devices) and history (6 and 12 months).
+The free edition monitors 25 devices with every monitoring feature: the map, the suppression, flows, backups, all of it. Pro and Team add capacity (500 and 1,500 devices) and history (6 and 12 months). Reports are the one place where the editions differ in function: a Free report is complete but carries a "Free edition" line, scheduled and comparison reports are in Pro and Team, and white-label reports are in Team.
 We did it this way so you can try the whole product on a small network before deciding whether it deserves a big one.
 ## Try it
 The quickest route on a Linux host:
@@ -52,11 +52,11 @@ curl -fsSL https://raw.githubusercontent.com/nizartuanku/topolight/main/install.
 ```
 Or from the release tarball, verifying it first. TopoLight ships five platform builds and one SHA256SUMS covering all of them, so check the line for the file you actually downloaded:
 ```
-curl -LO https://github.com/nizartuanku/topolight/releases/download/v0.5.0/topolight_0.5.0_linux_amd64.tar.gz
-curl -LO https://github.com/nizartuanku/topolight/releases/download/v0.5.0/SHA256SUMS
-grep topolight_0.5.0_linux_amd64.tar.gz SHA256SUMS | sha256sum -c -
-tar xzf topolight_0.5.0_linux_amd64.tar.gz
-cd topolight_0.5.0_linux_amd64
+curl -LO https://github.com/nizartuanku/topolight/releases/download/v0.5.1/topolight_0.5.1_linux_amd64.tar.gz
+curl -LO https://github.com/nizartuanku/topolight/releases/download/v0.5.1/SHA256SUMS
+grep topolight_0.5.1_linux_amd64.tar.gz SHA256SUMS | sha256sum -c -
+tar xzf topolight_0.5.1_linux_amd64.tar.gz
+cd topolight_0.5.1_linux_amd64
 ./topolight
 ```
 Open port 8433 and follow the five-step wizard. The first devices are on the map in a few minutes. The free Apache-2.0 edition is on GitHub; Pro and Team are on Whop.

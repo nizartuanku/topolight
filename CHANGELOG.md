@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1 — 2026-12-22
+
+- **Fixed: `install.sh` installed TopoLight 0.4.1.** The default version in the script was never raised after 0.4.1, so the one-line install gave new users a September build without AI Assist, SIEM export or `HXW1-` licence keys, and re-running it on a newer host replaced the binary with the older one. It now installs this release. **If you installed or upgraded with the script after 23 September 2026, check `topolight -version` and run the script again**; your data in `/var/lib/topolight` is kept.
+- **Fixed: Linux arm64, macOS and Windows builds are back.** Releases 0.4.2 to 0.5.0 carried only linux/amd64, although the installer and the docs offer arm64. All five archives are attached again, with one `SHA256SUMS`.
+- **Fixed: edition wording.** The licence page, `docs/CONCEPTS.md` and `docs/DATASHEET.md` still said that every feature is in every edition. Since 0.5.0 that is true of monitoring, not of reports: scheduled and comparison reports are in Pro and Team, white-label reports in Team. No limit or feature changes in this release.
+- Docs: `docs/INSTALL.md` no longer uses 0.4.3 and 0.4.6 in its commands, and verifies the archive before unpacking it.
+- A new test fails the build when the installer, Docker files or install docs name a version other than the one being released.
+- AI Assist is unchanged: optional, off by default.
+
 ## 0.5.0 — 2026-12-21
 
 - **Reports: free edition now watermarked; scheduled and comparison reports in Pro; white-label in Team.** The device, site, user and retention limits of every edition are unchanged.
