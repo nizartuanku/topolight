@@ -11,7 +11,11 @@ import (
 	"time"
 
 	"github.com/nizartuanku/topolight/internal/model"
+	"github.com/nizartuanku/topolight/internal/reportkit"
 )
+
+// Slug is TopoLight's product path on Whop, used in upgrade links.
+const Slug = "topolight"
 
 // Mailer sends a finished report.
 type Mailer interface {
@@ -27,6 +31,23 @@ type Runner struct {
 	Runs   int64
 	Failed int64
 	Keep   int // stored reports per definition (default 12)
+
+	// Edition and Branding are read on every run, so a licence pasted in the
+	// console takes effect without a restart. Nil means Free, unbranded.
+	Edition  func() reportkit.Edition
+	Branding func() reportkit.Branding
+}
+
+// Options returns how reports are rendered right now.
+func (r *Runner) Options() reportkit.Options {
+	o := reportkit.Options{Edition: reportkit.Free}
+	if r.Edition != nil {
+		o.Edition = r.Edition()
+	}
+	if r.Branding != nil {
+		o.Branding = r.Branding()
+	}
+	return o
 }
 
 // NewRunner builds one; dir "" keeps nothing on disk.
@@ -52,9 +73,24 @@ func (r *Runner) Run(ctx context.Context) {
 				if !rep.Enabled || rep.Schedule == "" || !due(rep, now) {
 					continue
 				}
+				if !reportkit.Allowed(r.Options().Edition, reportkit.FeatureSchedule) {
+					r.skipUnlicensed(rep)
+					continue
+				}
 				go r.RunReport(rep, now, true)
 			}
 		}
+	}
+}
+
+// skipUnlicensed records, once, why a schedule saved under a paid licence (or
+// before 0.5.0) no longer fires. The report itself stays and still runs on
+// demand.
+func (r *Runner) skipUnlicensed(rep model.Report) {
+	line := reportkit.UpgradeLine(Slug, reportkit.FeatureSchedule)
+	if cur, err := r.Deps.Store.Report(rep.ID); err == nil && cur.LastErr != line {
+		cur.LastErr = line
+		r.Deps.Store.PutReport(cur)
 	}
 }
 
@@ -91,11 +127,16 @@ func (r *Runner) RunReport(rep model.Report, now time.Time, mail bool) (*Result,
 	r.Runs++
 	r.mu.Unlock()
 	res := Generate(r.Deps, rep, now)
-	page := HTML(res, r.Deps.Instance)
+	page := HTML(res, r.Deps.Instance, r.Options())
 	file := ""
 	if r.dir != "" {
-		file = rep.ID + "-" + now.UTC().Format("20060102T150405Z") + ".html"
+		stem := rep.ID + "-" + now.UTC().Format("20060102T150405Z")
+		file = stem + ".html"
 		if err := os.WriteFile(filepath.Join(r.dir, file), []byte(page), 0o600); err == nil {
+			// the snapshot is what a later comparison report reads
+			if snap, e := reportkit.Snapshot(Kit(res, r.Deps.Instance)); e == nil {
+				_ = os.WriteFile(filepath.Join(r.dir, stem+".json"), snap, 0o600)
+			}
 			r.prune(rep.ID)
 		}
 	}
@@ -131,6 +172,7 @@ func (r *Runner) prune(id string) {
 	}
 	for len(names) > keep {
 		os.Remove(names[0])
+		os.Remove(strings.TrimSuffix(names[0], ".html") + ".json")
 		names = names[1:]
 	}
 }
@@ -172,4 +214,17 @@ func (r *Runner) Read(file string) ([]byte, error) {
 		return nil, fmt.Errorf("bad file")
 	}
 	return os.ReadFile(filepath.Join(r.dir, file))
+}
+
+// Compare builds a comparison report from the two most recent stored runs of
+// one report definition. ok is false when fewer than two runs are stored.
+func (r *Runner) Compare(id string) (d reportkit.Data, ok bool, err error) {
+	if r.dir == "" || strings.ContainsAny(id, "/\\*?[") {
+		return d, false, nil
+	}
+	prev, cur, ok, err := reportkit.RunStore{Dir: r.dir}.LastTwo(id)
+	if err != nil || !ok {
+		return d, false, err
+	}
+	return reportkit.Compare(prev, cur), true, nil
 }

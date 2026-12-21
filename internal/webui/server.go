@@ -37,6 +37,7 @@ import (
 	"github.com/nizartuanku/topolight/internal/probe"
 	"github.com/nizartuanku/topolight/internal/profile"
 	"github.com/nizartuanku/topolight/internal/report"
+	"github.com/nizartuanku/topolight/internal/reportkit"
 	"github.com/nizartuanku/topolight/internal/state"
 	"github.com/nizartuanku/topolight/internal/store"
 	"github.com/nizartuanku/topolight/internal/syslog"
@@ -422,6 +423,7 @@ func (s *Server) routes() {
 	}))
 	m.HandleFunc("POST /api/reports/{id}/run", s.require("operator", s.runReport))
 	m.HandleFunc("GET /api/reports/preview", s.require("viewer", s.previewReport))
+	m.HandleFunc("GET /api/reports/compare/{id}", s.require("viewer", s.compareReport))
 	m.HandleFunc("GET /api/reports/files/{file}", s.require("viewer", func(w http.ResponseWriter, r *http.Request, _ auth.Session) {
 		b, err := s.d.Reports.Read(r.PathValue("file"))
 		if err != nil {
@@ -2227,7 +2229,10 @@ func (s *Server) configOverview(w http.ResponseWriter, r *http.Request, _ auth.S
 // ---- reports ------------------------------------------------------------------------
 
 func (s *Server) listReports(w http.ResponseWriter, r *http.Request, _ auth.Session) {
-	writeJSON(w, 200, map[string]any{"reports": s.d.Store.Reports(), "sections": report.Sections, "files": s.d.Reports.List(""), "smtp": s.d.Notify != nil && s.d.Notify.SMTP.Host != ""})
+	caps := s.caps()
+	writeJSON(w, 200, map[string]any{"reports": s.d.Store.Reports(), "sections": report.Sections, "files": s.d.Reports.List(""), "smtp": s.d.Notify != nil && s.d.Notify.SMTP.Host != "",
+		"caps":    map[string]bool{"clean": caps.ReportClean, "schedule": caps.ReportSchedule, "compare": caps.ReportCompare, "white_label": caps.WhiteLabel},
+		"upgrade": map[string]string{"schedule": reportkit.UpgradeLine(report.Slug, reportkit.FeatureSchedule), "compare": reportkit.UpgradeLine(report.Slug, reportkit.FeatureCompare)}})
 }
 
 func (s *Server) putReport(w http.ResponseWriter, r *http.Request, _ auth.Session) {
@@ -2261,6 +2266,12 @@ func (s *Server) putReport(w http.ResponseWriter, r *http.Request, _ auth.Sessio
 	}
 	if in.Hour < 0 || in.Hour > 23 {
 		in.Hour = 7
+	}
+	if in.Schedule != "" && !s.caps().ReportSchedule {
+		// one line, and only the schedule is refused: the same report saves
+		// and runs on demand with "On demand only"
+		fail(w, http.StatusPaymentRequired, reportkit.UpgradeLine(report.Slug, reportkit.FeatureSchedule))
+		return
 	}
 	var to []string
 	for _, e := range in.EmailTo {
@@ -2298,7 +2309,7 @@ func (s *Server) runReport(w http.ResponseWriter, r *http.Request, _ auth.Sessio
 	writeJSON(w, 200, out)
 }
 
-// previewReport renders an ad-hoc report: ?sections=a,b&period=7d&site=&format=html|csv|json
+// previewReport renders an ad-hoc report: ?sections=a,b&period=7d&site=&format=html|pdf|csv|json
 func (s *Server) previewReport(w http.ResponseWriter, r *http.Request, _ auth.Session) {
 	q := r.URL.Query()
 	rep := model.Report{Name: q.Get("name"), Period: q.Get("period"), SiteID: q.Get("site")}
@@ -2316,8 +2327,49 @@ func (s *Server) previewReport(w http.ResponseWriter, r *http.Request, _ auth.Se
 		w.Write(report.CSV(res))
 	case "json":
 		writeJSON(w, 200, res)
+	case "pdf":
+		b, err := report.PDF(res, s.d.Reports.Deps.Instance, s.d.Reports.Options())
+		if err != nil {
+			fail(w, 500, err.Error())
+			return
+		}
+		w.Header().Set("Content-Type", "application/pdf")
+		w.Header().Set("Content-Disposition", "attachment; filename=\"topolight-report.pdf\"")
+		w.Write(b)
 	default:
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write([]byte(report.HTML(res, s.d.Reports.Deps.Instance)))
+		w.Write([]byte(report.HTML(res, s.d.Reports.Deps.Instance, s.d.Reports.Options())))
 	}
+}
+
+// compareReport renders what changed between the two most recent stored runs
+// of a saved report: ?format=html|pdf. Pro and Team.
+func (s *Server) compareReport(w http.ResponseWriter, r *http.Request, _ auth.Session) {
+	if !s.caps().ReportCompare {
+		fail(w, http.StatusPaymentRequired, reportkit.UpgradeLine(report.Slug, reportkit.FeatureCompare))
+		return
+	}
+	if _, err := s.d.Store.Report(r.PathValue("id")); err != nil {
+		fail(w, 404, "report not found")
+		return
+	}
+	d, ok, err := s.d.Reports.Compare(r.PathValue("id"))
+	if err != nil {
+		fail(w, 500, err.Error())
+		return
+	}
+	if !ok {
+		fail(w, http.StatusConflict, "a comparison needs two stored runs of this report: use Run & store twice, or wait for the next scheduled run")
+		return
+	}
+	body, ext, mime, err := reportkit.Render(d, s.d.Reports.Options(), r.URL.Query().Get("format"))
+	if err != nil {
+		fail(w, 400, err.Error())
+		return
+	}
+	w.Header().Set("Content-Type", mime)
+	if ext == "pdf" {
+		w.Header().Set("Content-Disposition", "attachment; filename=\"topolight-comparison.pdf\"")
+	}
+	w.Write(body)
 }

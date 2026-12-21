@@ -1296,7 +1296,7 @@
       try { if (rp) await put('/api/reports/' + rp.id, body); else await post('/api/reports', body); m.close(); done(); } catch (x) { err.textContent = x.message; }
     } }, h('div', { class: 'row' }, h('label', null, 'Name', name), h('label', null, 'Period', period), h('label', null, 'Site', site)),
       h('div', null, h('span', { class: 'small muted' }, 'Sections'), h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:4px' }, ...boxes)),
-      h('div', { class: 'row' }, h('label', null, 'Schedule', sched), h('label', null, 'At hour (local)', hour)),
+      h('div', { class: 'row' }, h('label', null, 'Schedule (Pro and Team)', sched), h('label', null, 'At hour (local)', hour)),
       h('label', null, 'E-mail to' + (smtp ? '' : ' — SMTP not configured, scheduled reports are stored only'), mail), h('label', { class: 'check' }, en, ' Enabled'), err,
       h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => m.close() }, 'Cancel'), h('button', { class: 'btn primary', type: 'submit' }, rp ? 'Save' : 'Create'))));
   }
@@ -1338,9 +1338,9 @@
   async function pageReports(main) {
     const list = h('div', { class: 'panel tbl-wrap' });
     const files = h('div', { class: 'panel tbl-wrap', style: 'margin-top:12px' });
-    let sections = [], smtp = false;
+    let sections = [], smtp = false, rcaps = {}, rup = {};
     async function load() {
-      const r = await get('/api/reports'); sections = r.sections; smtp = r.smtp;
+      const r = await get('/api/reports'); sections = r.sections; smtp = r.smtp; rcaps = r.caps || {}; rup = r.upgrade || {};
       list.innerHTML = ''; files.innerHTML = '';
       if (!r.reports.length) list.append(h('div', { class: 'empty' }, h('h3', null, 'No saved reports'), 'Create one for the weekly ops meeting or the monthly SLA mail — or use Quick report above for a one-off.'));
       else {
@@ -1349,6 +1349,7 @@
           h('td', { class: 'small' }, rp.schedule ? cap(rp.schedule) + ' at ' + String(rp.hour).padStart(2, '0') + ':00' + ((rp.email_to || []).length ? ' → ' + rp.email_to.join(', ') : '') : 'on demand', rp.enabled ? null : h('span', { class: 'badge unknown', style: 'margin-left:6px' }, 'off')),
           h('td', { class: 'small muted' }, isZero(rp.last_run) ? 'never' : ago(rp.last_run), rp.last_error ? h('div', { style: 'color:var(--major)' }, rp.last_error) : null),
           h('td', null, h('a', { class: 'btn sm', href: '/api/reports/preview?name=' + encodeURIComponent(rp.name) + '&period=' + rp.period + '&site=' + (rp.site_id || '') + '&sections=' + (rp.sections || []).join(','), target: '_blank' }, 'Open'), ' ',
+            h('button', { class: 'btn sm', title: 'What changed between the last two stored runs (Pro and Team)', onclick: async () => { if (!rcaps.compare) { toast(rup.compare || 'Comparison reports are a Pro feature', 'err', 9000); return; } const x = await fetch('/api/reports/compare/' + rp.id, { credentials: 'same-origin' }); if (!x.ok) { const j = await x.json().catch(() => ({})); toast(j.error || 'Comparison failed', 'err', 9000); return; } window.open('/api/reports/compare/' + rp.id, '_blank'); } }, 'Compare'), ' ',
             h('button', { class: 'btn sm', onclick: async e => { e.target.disabled = true; const x = await post('/api/reports/' + rp.id + '/run' + ((rp.email_to || []).length && smtp ? '?mail=1' : '')); toast(x.ok ? 'Generated' + ((rp.email_to || []).length && smtp ? ' and mailed' : '') : 'Failed: ' + x.error, x.ok ? 'ok' : 'err'); load(); } }, (rp.email_to || []).length && smtp ? 'Run & mail' : 'Run & store'), ' ',
             h('button', { class: 'btn sm', onclick: () => reportDialog(rp, sections, smtp, load) }, 'Edit'), ' ', h('button', { class: 'btn sm danger', onclick: async () => { if (confirm('Delete report ' + rp.name + '?')) { await del('/api/reports/' + rp.id); load(); } } }, 'Delete')))));
         list.append(h('table', { class: 'tbl' }, h('thead', null, h('tr', null, h('th', null, 'Report'), h('th', null, 'Period'), h('th', null, 'Schedule'), h('th', null, 'Last run'), h('th', null, ''))), tb));
@@ -1362,8 +1363,8 @@
     const qp = h('select', { class: 'btn', 'aria-label': 'Quick report period' }, ...[['24h', 'Last 24 h'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days']].map(([v, l]) => h('option', { value: v, selected: v === '7d' }, l)));
     const qs = h('select', { class: 'btn', 'aria-label': 'Quick report site' }, h('option', { value: '' }, 'All sites'), ...state.sites.map(s => h('option', { value: s.id }, s.name)));
     const open = fmt => { window.open('/api/reports/preview?period=' + qp.value + '&site=' + qs.value + '&format=' + fmt, '_blank'); };
-    main.append(h('div', { class: 'page-head' }, h('h1', null, 'Reports'), h('span', { class: 'sub' }, 'Availability, alerts, utilisation, inventory, changes, flow, endpoints, probes — HTML (print to PDF) or CSV'), h('div', { class: 'spacer' }), h('button', { class: 'btn primary', onclick: () => reportDialog(null, sections, smtp, load) }, '+ Report')),
-      h('div', { class: 'panel', style: 'padding:10px 14px;margin-bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('b', null, 'Quick report'), qp, qs, h('button', { class: 'btn sm', onclick: () => open('html') }, 'Open HTML'), h('button', { class: 'btn sm', onclick: () => open('csv') }, 'Download CSV'), h('span', { class: 'hint' }, 'all sections · opens in a new tab; use the browser’s Print → Save as PDF for a PDF')),
+    main.append(h('div', { class: 'page-head' }, h('h1', null, 'Reports'), h('span', { class: 'sub' }, 'Availability, alerts, utilisation, inventory, changes, flow, endpoints, probes — HTML, PDF or CSV'), h('div', { class: 'spacer' }), h('button', { class: 'btn primary', onclick: () => reportDialog(null, sections, smtp, load) }, '+ Report')),
+      h('div', { class: 'panel', style: 'padding:10px 14px;margin-bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('b', null, 'Quick report'), qp, qs, h('button', { class: 'btn sm', onclick: () => open('html') }, 'Open HTML'), h('button', { class: 'btn sm', onclick: () => open('pdf') }, 'Download PDF'), h('button', { class: 'btn sm', onclick: () => open('csv') }, 'Download CSV'), h('span', { class: 'hint' }, 'all sections · HTML and PDF carry a “Free edition” line in the Free edition; CSV does not')),
       list, files);
     await load();
     return {};

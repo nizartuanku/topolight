@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/nizartuanku/topolight/internal/model"
+	"github.com/nizartuanku/topolight/internal/reportkit"
 	"github.com/nizartuanku/topolight/internal/store"
 	"github.com/nizartuanku/topolight/internal/tsdb"
 )
@@ -47,8 +48,8 @@ func TestGenerate(t *testing.T) {
 	if avail.Rows[1][3] != "100.00" {
 		t.Fatalf("core1 row: %v", avail.Rows[1])
 	}
-	page := HTML(res, "test")
-	if !strings.Contains(page, "<table>") || !strings.Contains(page, "acc1") || !strings.Contains(page, "Device load") {
+	page := HTML(res, "test", reportkit.Options{Edition: reportkit.Pro})
+	if !strings.Contains(page, "<table class=\"hx-t\">") || !strings.Contains(page, "acc1") || !strings.Contains(page, "Device load") {
 		t.Fatal("html")
 	}
 	csv := string(CSV(res))

@@ -36,6 +36,7 @@ import (
 	"github.com/nizartuanku/topolight/internal/probe"
 	"github.com/nizartuanku/topolight/internal/profile"
 	"github.com/nizartuanku/topolight/internal/report"
+	"github.com/nizartuanku/topolight/internal/reportkit"
 	"github.com/nizartuanku/topolight/internal/selfcert"
 	"github.com/nizartuanku/topolight/internal/siemexport"
 	"github.com/nizartuanku/topolight/internal/state"
@@ -49,6 +50,9 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "report" {
+		os.Exit(reportCmd(os.Args[2:], os.Stdout, os.Stderr))
+	}
 	var (
 		listen        = flag.String("listen", fmt.Sprintf("127.0.0.1:%d", version.Port), "address of the console (use 0.0.0.0:8433 to serve the network)")
 		dataDir       = flag.String("data", defaultDataDir(), "directory for state, metrics and logs")
@@ -77,6 +81,8 @@ func main() {
 		smtpTLS       = flag.Bool("smtp-starttls", true, "upgrade the SMTP connection with STARTTLS")
 		tgToken       = flag.String("telegram-token", os.Getenv("TOPOLIGHT_TELEGRAM_TOKEN"), "Telegram bot token (or TOPOLIGHT_TELEGRAM_TOKEN)")
 		whSecret      = flag.String("webhook-secret", os.Getenv("TOPOLIGHT_WEBHOOK_SECRET"), "HMAC secret for signed webhooks (or TOPOLIGHT_WEBHOOK_SECRET)")
+		repCompany    = flag.String("report-company", os.Getenv("TOPOLIGHT_REPORT_COMPANY"), "white-label reports: company name shown in place of TopoLight (Team; or TOPOLIGHT_REPORT_COMPANY)")
+		repLogo       = flag.String("report-logo", os.Getenv("TOPOLIGHT_REPORT_LOGO"), "white-label reports: PNG or JPEG logo file (Team; or TOPOLIGHT_REPORT_LOGO)")
 		showVer       = flag.Bool("version", false, "print version and exit")
 		clListen      = flag.String("cluster-listen", ":8434", "cluster (node-to-node, mTLS) listen address")
 		clAdvertise   = flag.String("cluster-advertise", "", "URL other nodes use to reach this node's cluster port (default https://<detected ip>:8434)")
@@ -248,6 +254,21 @@ func main() {
 	disp.SMTP = notify.SMTP{Host: *smtpHost, Port: *smtpPort, User: *smtpUser, Pass: *smtpPass, From: *smtpFrom, StartTLS: *smtpTLS}
 	disp.Telegram = notify.Telegram{Token: *tgToken}
 	rp := report.NewRunner(report.Deps{Store: st, DB: db, Backup: cfgStore, Flow: flows, Endpoints: eps, Probes: pr, Instance: st.Settings().InstanceName}, disp, dir)
+	rp.Edition = func() reportkit.Edition { return reportkit.ParseEdition(string(licState.Tier)) }
+	if brand := (reportkit.Branding{Company: strings.TrimSpace(*repCompany)}); *repLogo != "" || brand.Company != "" {
+		if *repLogo != "" {
+			b, err := os.ReadFile(*repLogo)
+			if err != nil {
+				log.Fatalf("-report-logo: %v", err)
+			}
+			brand.Logo = b
+		}
+		if !lic.Caps.WhiteLabel {
+			// not fatal: reports still render, with the running edition's own header
+			log.Print(reportkit.UpgradeLine(report.Slug, reportkit.FeatureWhiteLabel))
+		}
+		rp.Branding = func() reportkit.Branding { return brand }
+	}
 	disp.WebhookSecret = *whSecret
 	exportHost, _ := os.Hostname()
 	exporter, err := exportFlags.Build(hfs.Meta{Product: "topolight", Version: version.Version, Host: exportHost})

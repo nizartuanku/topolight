@@ -112,7 +112,15 @@ TopoLight only ever runs read commands; a read-only user is enough, except IOS/A
 
 **Reports** (`g r`) turn the stored history into something you can hand to a manager or an auditor: availability / SLA per device (downtime from `device_down` alerts, maintenance windows excluded), alerts by rule and by device with mean/median time to resolve, busiest interfaces and device load from the metric history, inventory (vendor, model, OS, serial, uptime), configuration changes and reboot events, flow top talkers and applications (last 24 h), endpoints by vendor and per switch, and probe OK rates. Pick sections, a period (24 h, 7 or 30 days) and a site.
 
-*Quick report* opens the full report for a period in a new tab (HTML — use the browser's Print → Save as PDF) or downloads every table as CSV. Saved reports can run **daily, weekly (Monday) or monthly (1st)** at a chosen hour and be mailed as HTML to a list of recipients (needs the SMTP settings); the last 12 generated copies per report are kept under `<data>/reports/` and listed on the page. `GET /api/reports/preview?period=7d&sections=availability,alerts&format=csv` gives scripts the same data.
+*Quick report* opens the full report for a period in a new tab as HTML, or downloads it as PDF or as CSV (every table). `GET /api/reports/preview?period=7d&sections=availability,alerts&format=csv` gives scripts the same data; `format` is `html`, `pdf`, `csv` or `json`.
+
+What the export looks like depends on the edition. In **Free**, the HTML and PDF report carry "Free edition · hexwardlabs.com" in the header and footer of every page; the content is complete, and CSV and JSON are unchanged. **Pro** and **Team** reports have no watermark.
+
+**Scheduled reports (Pro and Team).** A saved report can run **daily, weekly (Monday) or monthly (1st)** at a chosen hour and be mailed as HTML to a list of recipients (needs the SMTP settings). The last 12 generated copies per report are kept under `<data>/reports/` and listed on the page. From a shell: `topolight report schedule -every weekly -hour 7 -to ops@example.com -token <API token>` (an operator token from Admin → API tokens, or `TOPOLIGHT_API_TOKEN`). In Free, saving a schedule answers with one line and the upgrade link. The report itself still saves with "On demand only" and runs from the page. A schedule that was saved before 0.5.0 on a Free install stays in the list, stops firing, and shows the same line under *Last run*.
+
+**Comparison reports (Pro and Team).** *Compare* on a saved report shows what changed between its two most recent stored runs: rows added, removed and changed per section, for example a device that appeared in the inventory or an availability figure that moved. It needs two stored runs (*Run & store* twice, or two scheduled runs). `GET /api/reports/compare/<id>?format=pdf` returns it as PDF.
+
+**White-label (Team).** Start TopoLight with `-report-company "Acme Networks" -report-logo /path/logo.png` (PNG or JPEG; or `TOPOLIGHT_REPORT_COMPANY` and `TOPOLIGHT_REPORT_LOGO`). Reports then show that logo and name and no TopoLight or Hexward branding. The PDF uses the built-in Helvetica face, so text outside Latin-1 prints as `?` there; the HTML report has no such limit.
 
 ## 7h. Routing & L2
 

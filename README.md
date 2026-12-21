@@ -6,7 +6,7 @@ TopoLight watches your switches, routers, firewalls and access points over ICMP 
 
 ![TopoLight demo — 3D topology, a distribution switch fails, the access switch behind it is suppressed, then everything recovers](docs/img/demo.gif)
 
-> Free edition: 25 devices, 1 site, 7-day retention — every feature included, nothing gated.
+> Free edition: 25 devices, 1 site, 7-day retention, with every monitoring feature included. Exported reports carry a "Free edition" line; scheduled, comparison and white-label reports are in Pro and Team.
 > Pro (500 devices, 3 sites, 6 months) and Team (1,500 devices, unlimited sites, 12 months, roles) are on
 > [Whop](https://whop.com/nizar-tuanku/topolight?utm_source=github) — same binary, a licence key unlocks the caps offline.
 
@@ -20,7 +20,7 @@ TopoLight watches your switches, routers, firewalls and access points over ICMP 
 - **Endpoints** — MAC forwarding tables (Q-BRIDGE/BRIDGE-MIB, Cisco per-VLAN) joined with ARP/ND tables: every MAC with its IP, vendor (embedded IEEE OUI), switch, access port, VLAN and move history — searchable, grouped per port on the device page.
 - **Config backup** — running configurations over SSH (Cisco IOS/NX-OS/ASA, FortiGate, PAN-OS, Junos, Aruba, MikroTik, Huawei, EdgeOS, Linux) on a schedule and after "config changed" syslog, versioned with a real line diff.
 - **Probes** — synthetic TCP / HTTP(S) / DNS / TLS-expiry / ping / traceroute checks from the TopoLight host, with latency history, alerts on failure or expiring certificates, and path-change events.
-- **Reports** — availability/SLA, alerts & MTTR, utilisation, inventory, config changes, flow, endpoints, probes as HTML (print to PDF) or CSV, on demand or mailed daily/weekly/monthly.
+- **Reports** — availability/SLA, alerts & MTTR, utilisation, inventory, config changes, flow, endpoints, probes as HTML, PDF or CSV, on demand in every edition. Pro and Team add scheduled reports (daily, weekly or monthly, stored and mailed) and comparison reports; Team adds white-label.
 - **Routing & L2** — BGP peers and prefixes, OSPF neighbours, VLANs and member ports, spanning-tree root and topology changes, LAG bundles — walked every 5 minutes, with alerts when a peer drops, the root moves or a bundle degrades.
 - **Wireless & SD-WAN** — UniFi Network and Cisco Meraki through their APIs; Cisco WLC and Aruba controllers through SNMP: access points with clients per radio and SSID, channels, utilisation, firmware; Meraki MX uplinks and FortiGate SD-WAN health checks with latency, jitter and loss.
 - **gNMI / OpenConfig (beta)** — devices with gNMI instead of SNMP (Arista, Nokia, IOS-XR, Juniper, SONiC): system, CPU, memory and interface counters over gRPC from a standard-library client — no gRPC or protobuf runtime in the binary.
@@ -49,11 +49,11 @@ The installer downloads the release tarball, verifies it against `SHA256SUMS`, c
 Docker (build the image from this repo — a published `hexward/topolight` image follows once it has been through the same checks):
 
 ```sh
-docker build -t topolight:0.4.8 .
+docker build -t topolight:0.5.0 .
 docker run -d --name topolight \
   -p 8433:8433 -p 514:514/udp -p 514:514 -p 162:162/udp -p 2055:2055/udp -p 6343:6343/udp \
   -v topolight-data:/data \
-  topolight:0.4.8
+  topolight:0.5.0
 ```
 
 Or download the tarball from [Releases](https://github.com/nizartuanku/topolight/releases), verify `SHA256SUMS`, and run `./topolight` — everything is flags, `topolight -h` lists them. See [docs/INSTALL.md](docs/INSTALL.md) for systemd, TLS, ports and unprivileged ICMP.
@@ -81,10 +81,21 @@ CGO_ENABLED=0 go build -o topolight ./cmd/topolight
 | Sites | 1 | 3 | unlimited |
 | Metric and log retention | 7 days | 6 months | 12 months |
 | Users | 3 | 5 | unlimited |
-| Every feature — ICMP + SNMP v2c/v3, LLDP/CDP topology 2D + 3D, syslog + traps, NetFlow/IPFIX/sFlow, state engine, e-mail + Telegram + signed webhook, SIEM export (Wazuh, Splunk, syslog), maintenance windows, admin/operator/viewer roles, export API | ✓ | ✓ | ✓ |
+| Every monitoring feature — ICMP + SNMP v2c/v3, LLDP/CDP topology 2D + 3D, syslog + traps, NetFlow/IPFIX/sFlow, state engine, e-mail + Telegram + signed webhook, SIEM export (Wazuh, Splunk, syslog), maintenance windows, admin/operator/viewer roles, export API | ✓ | ✓ | ✓ |
 | Price | $0 | $99 / month | $249 / month |
 
-Tiers differ only in capacity and history. Every feature works in Free, so you can try all of it on a small network before paying for a bigger one.
+Monitoring is the same in every tier: the tiers differ in capacity and history, so you can try all of it on a small network before paying for a bigger one. Reports are where the tiers also differ in function:
+
+| Reports | Free | Pro | Team |
+|---|---|---|---|
+| See results in the CLI and web UI | ✅ | ✅ | ✅ |
+| Export a report as PDF or HTML | ✅ with "Free edition · hexwardlabs.com" in the header and footer of every page | ✅ no watermark | ✅ no watermark |
+| Export raw CSV or JSON | ✅ | ✅ | ✅ |
+| Scheduled reports (built-in scheduler, written to a folder or sent by e-mail) | ❌ | ✅ | ✅ |
+| Comparison reports (what changed between two runs) | ❌ | ✅ | ✅ |
+| White-label (your client's logo and company name, no Hexward branding) | ❌ | ❌ | ✅ |
+
+A Free report is complete. Nothing is cut from it; it only carries the line. Schedule a report from the Reports page, or from a shell with `topolight report schedule -every weekly -hour 7 -token <API token>`. In the Free edition that command prints one line with the upgrade link and exits; everything else keeps working. White-label is set at start-up with `-report-company "Acme Networks" -report-logo logo.png` (Team).
 
 **Whop sells paid licences only.** Free: github.com/nizartuanku/topolight — this repository is the free edition, Apache-2.0, no time limit; nothing on Whop is free, so try it here first.
 

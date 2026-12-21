@@ -1,9 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-12-21
+
+- **Reports: free edition now watermarked; scheduled and comparison reports in Pro; white-label in Team.** The device, site, user and retention limits of every edition are unchanged.
+- **PDF export.** Reports now download as a real A4 PDF (Reports → Quick report → Download PDF, or `GET /api/reports/preview?format=pdf`), next to HTML and CSV.
+- **Free.** HTML and PDF reports carry "Free edition · hexwardlabs.com" in the header and footer of every page. The report is complete, and CSV and JSON exports are unchanged.
+- **Pro and Team.** No watermark. Scheduled reports (daily, weekly, monthly) are now a Pro feature, from the Reports page or with the new `topolight report schedule` command. New comparison report: *Compare* on a saved report shows the rows added, removed and changed between its two most recent stored runs (`GET /api/reports/compare/<id>`).
+- **Team.** White-label reports: `-report-company` and `-report-logo` put your client's name and logo on the report and remove TopoLight and Hexward branding.
+- **If you run Free and had a scheduled report:** it stays saved and still runs on demand, but it no longer fires on its schedule. *Last run* shows one line with the upgrade link, and saving a schedule answers HTTP 402 with the same line. Nothing else is blocked.
+- Reports are rendered by `internal/reportkit` (hexward-report-kit 0.1.0), the renderer shared by the Hexward tools. `license.Caps` gains `report_clean`, `report_schedule`, `report_compare` and `white_label`.
+- Not updated in this release: `docs/TopoLight-0.4-datasheet.pdf` still describes reports as they were in 0.4.
 
 ### Documentation
-- `docs/CONCEPTS.md`: the download commands now point at the `v0.4.8` release tag instead of `releases/latest`. A versioned file name behind `latest` returns 404 as soon as the next release ships; the pinned link and its `SHA256SUMS` keep working.
+- `docs/CONCEPTS.md`: the download commands now point at a release tag (`v0.5.0` in this release) instead of `releases/latest`. A versioned file name behind `latest` returns 404 as soon as the next release ships; the pinned link and its `SHA256SUMS` keep working.
 
 ## 0.4.8 — 2026-12-02
 

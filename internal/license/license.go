@@ -99,6 +99,13 @@ type Caps struct {
 	Export      bool `json:"export"`
 	Maintenance bool `json:"maintenance"`
 	Roles       bool `json:"roles"` // admin/operator/viewer
+
+	// Reports. Every tier can generate and export them; the paid tiers differ
+	// in what the export looks like and how it is produced (internal/reportkit).
+	ReportClean    bool `json:"report_clean"`    // no "Free edition" line on exported reports
+	ReportSchedule bool `json:"report_schedule"` // scheduled reports
+	ReportCompare  bool `json:"report_compare"`  // comparison between two runs
+	WhiteLabel     bool `json:"white_label"`     // client logo and name on reports
 }
 
 // Unlimited reports whether n means "no limit".
@@ -106,16 +113,20 @@ func Unlimited(n int) bool { return n == 0 }
 
 // CapsFor returns the caps granted by a tier.
 //
-// Every feature is available in every tier — the tiers differ only in
-// capacity (devices, sites, users) and history. That is deliberate: a Free
-// install must be able to try everything the paid tiers do, on a small network.
+// Monitoring is the same in every tier: the tiers differ in capacity (devices,
+// sites, users) and history, so a Free install can try all of it on a small
+// network. Reports are the one place where the tiers also differ in function:
+// Free exports carry a "Free edition" line, Pro adds scheduled and comparison
+// reports, Team adds white-label.
 func CapsFor(t Tier) Caps {
 	all := Caps{Telegram: true, Webhook: true, Export: true, Maintenance: true, Roles: true}
 	switch t {
 	case TierTeam:
 		all.Tier, all.MaxDevices, all.MaxSites, all.RetentionDays, all.MaxUsers = TierTeam, 1500, 0, 365, 0
+		all.ReportClean, all.ReportSchedule, all.ReportCompare, all.WhiteLabel = true, true, true, true
 	case TierPro:
 		all.Tier, all.MaxDevices, all.MaxSites, all.RetentionDays, all.MaxUsers = TierPro, 500, 3, 183, 5
+		all.ReportClean, all.ReportSchedule, all.ReportCompare = true, true, true
 	default:
 		all.Tier, all.MaxDevices, all.MaxSites, all.RetentionDays, all.MaxUsers = TierFree, 25, 1, 7, 3
 	}
