@@ -58,7 +58,7 @@ curl -fsSL https://raw.githubusercontent.com/nizartuanku/topolight/main/install.
 
 The script downloads the release tarball for your CPU, verifies it against `SHA256SUMS`, installs `/usr/local/bin/topolight`, creates a `topolight` system user, grants the binary `cap_net_raw` (ICMP) and `cap_net_bind_service` (ports 514/162), writes `/etc/topolight/topolight.env` and a hardened systemd unit, and starts the service. Re-running it upgrades the binary and keeps `/var/lib/topolight`.
 
-Offline host: download the tarball on another machine and run `TOPOLIGHT_TARBALL=/path/topolight_0.5.1_linux_amd64.tar.gz sudo sh install.sh`.
+Offline host: download the tarball on another machine and run `sudo TOPOLIGHT_TARBALL=/path/topolight_0.5.1_linux_amd64.tar.gz sh install.sh`. Keep the variable after `sudo`: placed before it, sudo drops it and the script downloads the free edition instead. Use the same command to install a Pro or Team archive from Whop.
 
 Then open `http://<host>:8433` and follow the wizard. The first request creates the admin user — do this straight away.
 

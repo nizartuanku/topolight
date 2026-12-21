@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: the offline install command in `docs/INSTALL.md` put `TOPOLIGHT_TARBALL` before `sudo`, which drops it, so the script downloaded the free edition instead of using the local archive. The variable now follows `sudo`, and the page says this is also how to install a Pro or Team archive.
+
 ## 0.5.1 — 2026-12-22
 
 - **Fixed: `install.sh` installed TopoLight 0.4.1.** The default version in the script was never raised after 0.4.1, so the one-line install gave new users a September build without AI Assist, SIEM export or `HXW1-` licence keys, and re-running it on a newer host replaced the binary with the older one. It now installs this release. **If you installed or upgraded with the script after 23 September 2026, check `topolight -version` and run the script again**; your data in `/var/lib/topolight` is kept.
