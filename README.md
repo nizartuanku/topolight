@@ -238,7 +238,7 @@ Security notes: the console needs a login from the first request; passwords are 
 
 ## Documentation
 
-- [docs/DATASHEET.md](docs/DATASHEET.md) — protocols collected, features, editions, server requirements, deployment modes, comparison, roadmap ([PDF](docs/TopoLight-0.4-datasheet.pdf))
+- [docs/DATASHEET.md](docs/DATASHEET.md) — protocols collected, features, editions, server requirements, deployment modes, comparison, roadmap ([PDF](docs/TopoLight-datasheet.pdf))
 - [docs/INSTALL.md](docs/INSTALL.md) — install, upgrade, systemd, Docker, ports, TLS, backups
 - [docs/USER-GUIDE.md](docs/USER-GUIDE.md) — wizard, discovery, topology, alerts, rules, notifications, profiles, licence
 - [docs/SPEC-v0.md](docs/SPEC-v0.md) — scope and architecture of v0.1

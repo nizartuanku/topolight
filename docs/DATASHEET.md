@@ -34,6 +34,7 @@ Self-hosted network monitoring with a live LLDP/CDP topology map. One static bin
 | **Reports** | Availability/SLA, alerts and MTTR, utilisation and load, inventory, configuration changes, flow, endpoints, probes — HTML, PDF and CSV on demand in every edition (Free exports carry a "Free edition" line); scheduled daily/weekly/monthly reports and comparison reports in Pro and Team; white-label in Team | Built from the stored history; scheduled copies kept on disk. |
 | **API (bearer tokens)** | Every console endpoint, JSON, with per-token role | Tokens hashed at rest; created and revoked in Admin → Users. |
 | **Outbound** | SMTP with STARTTLS; Telegram Bot API; webhook with `X-TopoLight-Signature: sha256=<HMAC>` | Grouping window, quiet hours, minimum severity, "critical always" punch-through. |
+| **SIEM export** | Every alert that opens or clears as one [Hexward Finding Schema](https://github.com/nizartuanku/hexward-core/blob/main/SCHEMA.md) event: NDJSON file, syslog out as JSON or CEF (UDP, TCP or verified TLS), Splunk HTTP Event Collector, webhook | Every edition. Root causes only, sent before quiet hours and grouping; its own queue, so a SIEM that is down never delays a notification. Ready-made Wazuh rules and a Splunk add-on are separate free repositories. |
 
 ## 2. What it does with the data
 
@@ -51,6 +52,8 @@ Self-hosted network monitoring with a live LLDP/CDP topology map. One static bin
 
 **Alert rules (all editable).** device down, SNMP unreachable, CPU, memory, temperature, ICMP loss and latency, interface utilisation and error rate, link down (trap/syslog first, confirmed by a poll), reboot, configuration change, BGP/OSPF neighbour, HA state change, environment fault, authentication failures, log flood, VPN tunnel change. Resolved alerts that re-trigger within 30 minutes re-open with their history instead of duplicating.
 
+**AI Assist (optional, off by default).** An *Explain* button on each alert asks a small language model on your own hardware what the alert means and what to verify first. The model receives one alert after the state engine has raised it; it cannot open, close or re-score anything, and if it is off or slow nothing else changes. Credentials, sysDescr, configuration backups and raw syslog or trap payloads are never sent, and nothing goes to the internet. It runs as a separate [hexward-ai](https://github.com/nizartuanku/hexward-ai) process (`-ai-assist-url`). On a CPU-only machine an explanation takes about 15–50 seconds. English is the supported language. Small models can add background that is not in the evidence, so the alert stays the record.
+
 **Console.** Overview, topology, alerts with keyboard navigation (`j`/`k`/`a`/`r`), device pages with 24-hour graphs, log explorer with histogram, admin for sites, credentials, notifications, rules, maintenance, users and licence. Dark and light themes, WCAG AA (0 axe violations on 18 page/theme combinations at release), command palette on `/`.
 
 **Security.** Login required from the first request; PBKDF2-SHA256 (600k) passwords; HttpOnly + SameSite=Strict sessions; same-origin enforcement on state-changing requests; CSP forbidding inline and remote scripts; credentials never leave the data directory. TopoLight is read-only towards devices — it never pushes configuration.
@@ -63,7 +66,11 @@ Self-hosted network monitoring with a live LLDP/CDP topology map. One static bin
 | Sites | 1 | 3 | unlimited |
 | Metric and log retention | 7 days | 6 months | 12 months |
 | Users | 3 | 5 | unlimited |
-| Everything in §1–2, plus Telegram and signed webhook, maintenance windows, admin / operator / viewer roles, JSON export API | ✓ | ✓ | ✓ |
+| All monitoring in §1–2, SIEM export, e-mail, Telegram and signed webhook, maintenance windows, admin / operator / viewer roles, JSON export API | ✓ | ✓ | ✓ |
+| Report export (HTML, PDF) | ✓ with a "Free edition" line on every page | ✓ | ✓ |
+| Scheduled and comparison reports | — | ✓ | ✓ |
+| White-label reports | — | — | ✓ |
+| AI Assist (optional) | model on the same host (SmolLM3-3B) | + shared AI host or your own endpoint (Phi-4-mini-instruct) | + Qwen3.5-9B / 35B-A3B or your own model |
 | Price | $0 (GitHub) | $99 / month | $249 / month |
 
 One binary for all three. Monitoring is the same in every edition: the tiers differ in capacity and history, and in reports (Free reports carry a "Free edition" line, scheduled and comparison reports need Pro or Team, white-label needs Team). An offline Ed25519 licence key unlocks the tier. Keys are issued for the installation's **Instance ID** (Admin → Licence; a cluster shares one) and are refused elsewhere. Over the cap, the newest devices are marked *not monitored* and the API answers `402` with a readable message — nothing breaks, nothing is deleted. A missing, expired or foreign-instance key runs as Free.
@@ -123,4 +130,4 @@ gNMI streaming subscriptions (Get only today) · BMP · Docker Hub image · more
 
 ## 7. Links
 
-GitHub (free edition, source, issues): github.com/nizartuanku/topolight · Whop (Pro/Team, 14-day trial): whop.com/nizar-tuanku/topolight · Docs: `docs/INSTALL.md`, `docs/USER-GUIDE.md`, `CHANGELOG.md`. Part of the Hexward line of self-hosted tools.
+GitHub (free edition, source, issues): https://github.com/nizartuanku/topolight · Whop (Pro/Team, 14-day trial): https://whop.com/nizar-tuanku/topolight · Docs: `docs/INSTALL.md`, `docs/USER-GUIDE.md`, `CHANGELOG.md`. Part of the Hexward line of self-hosted tools.

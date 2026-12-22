@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Docs: the offline install command in `docs/INSTALL.md` put `TOPOLIGHT_TARBALL` before `sudo`, which drops it, so the script downloaded the free edition instead of using the local archive. The variable now follows `sudo`, and the page says this is also how to install a Pro or Team archive.
+- Docs: the PDF datasheet is regenerated from `docs/DATASHEET.md` and describes 0.5 instead of 0.4. It is now `docs/TopoLight-datasheet.pdf`, without a version in the file name. The datasheet gains AI Assist, SIEM export and the report tiers in the editions table.
 
 ## 0.5.1 — 2026-12-22
 
