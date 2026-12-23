@@ -443,7 +443,7 @@ func (b *Builder) Rebuild() {
 			l.FirstSeen = o.FirstSeen
 			l.Status = o.Status
 		}
-		l.SpeedMbps, l.Util = b.linkSpeedUtil(ix, l)
+		l.SpeedMbps, l.Util, l.UtilAB, l.UtilBA = b.linkSpeedUtil(ix, l)
 		links = append(links, l)
 	}
 	// Age: links seen before but absent now become stale for 7 days, then drop.
@@ -524,20 +524,26 @@ func (b *Builder) emit(e model.Event) {
 	}
 }
 
-func (b *Builder) linkSpeedUtil(ix *devIndex, l model.Link) (int64, float64) {
-	var speed int64
-	var util float64
-	for _, side := range []struct{ dev, ifn string }{{l.ADevice, l.AIf}, {l.BDevice, l.BIf}} {
+// linkSpeedUtil returns the link speed, the highest load of either direction,
+// and the load per direction (A to B, B to A). What leaves A is what enters B,
+// so each direction takes the higher of the two ends' readings.
+func (b *Builder) linkSpeedUtil(ix *devIndex, l model.Link) (speed int64, util, ab, ba float64) {
+	for n, side := range []struct{ dev, ifn string }{{l.ADevice, l.AIf}, {l.BDevice, l.BIf}} {
 		for _, i := range ix.ifByDev[side.dev] {
 			if strings.EqualFold(i.Name, side.ifn) {
 				if i.SpeedMbps > speed {
 					speed = i.SpeedMbps
 				}
 				util = math.Max(util, math.Max(i.InUtil, i.OutUtil))
+				if n == 0 {
+					ab, ba = math.Max(ab, i.OutUtil), math.Max(ba, i.InUtil)
+				} else {
+					ab, ba = math.Max(ab, i.InUtil), math.Max(ba, i.OutUtil)
+				}
 			}
 		}
 	}
-	return speed, util
+	return speed, util, ab, ba
 }
 
 // markImportant flags interfaces that carry a link to another infrastructure

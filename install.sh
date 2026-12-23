@@ -33,7 +33,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-VERSION="${TOPOLIGHT_VERSION:-v0.5.1}"
+VERSION="${TOPOLIGHT_VERSION:-v0.6.0}"
 REPO="nizartuanku/topolight"
 BIN_DIR="/usr/local/bin"
 DATA_DIR="/var/lib/topolight"

@@ -113,6 +113,7 @@
     if (this.dead) return;
     this._raf = requestAnimationFrame(this._loop.bind(this));
     if (this.auto && !this.reduce && this.opts.mode === '3d' && !this.drag) this.theta += 0.0012;
+    const now = performance.now(); if (!this.reduce) this.clock = (this.clock || 0) + Math.min(0.05, (now - (this._last || now)) / 1000); this._last = now;
     this.draw();
   };
 
@@ -159,6 +160,7 @@
       if (this.selected && (l.a_device === this.selected || l.b_device === this.selected)) {
         ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.strokeStyle = this.C.accent; ctx.lineWidth = (width + 1.5) * s; ctx.globalAlpha = .5; ctx.stroke(); ctx.globalAlpha = 1;
       }
+      if (this.opts.overlay === 'traffic' && l.status !== 'down' && !l.stale && a.status !== 'unreachable' && b.status !== 'unreachable') this._traffic(ctx, l, ax, ay, bx, by, s);
     });
     // nodes back to front
     const nodes = this.nodes.slice().sort((a, b) => proj[a.id][2] - proj[b.id][2]);
@@ -202,6 +204,44 @@
       } else this.pulse = null;
     }
     this._proj = proj;
+  };
+
+  // Traffic overlay: arrow marks travel along each link in the direction the
+  // load flows, one lane per direction. Their number and speed follow the
+  // load measured at the last poll (percent of link speed). They are a picture
+  // of a measured rate, not of individual packets. With reduced motion the
+  // marks stand still; the direction and the percentages stay readable.
+  Topo.prototype._traffic = function (ctx, l, ax, ay, bx, by, s) {
+    const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+    if (len < 24 * s) return;
+    const ux = dx / len, uy = dy / len, nx = -uy, ny = ux, off = 4 * s, t0 = this.clock || 0;
+    const lanes = [[l.util_ab_pct || 0, 1], [l.util_ba_pct || 0, -1]];
+    const showPct = this.links.length <= 30 || this.zoom >= 1.3;
+    for (const [u, dir] of lanes) {
+      if (u < 1) continue;
+      const color = u > 85 ? this.C.major : u > 60 ? this.C.minor : this.C.accent;
+      const n = Math.min(8, 1 + Math.round(u / 12)), speed = 0.10 + Math.min(u, 100) / 100 * 0.45;
+      ctx.fillStyle = color;
+      for (let k = 0; k < n; k++) {
+        let t = (t0 * speed + k / n) % 1; if (dir < 0) t = 1 - t;
+        const m = 10 * s + t * (len - 20 * s);
+        const x = ax + ux * m + nx * off * dir, y = ay + uy * m + ny * off * dir, r = 3.4 * s;
+        ctx.globalAlpha = Math.min(1, Math.min(t, 1 - t) * 8 + 0.25);
+        ctx.beginPath();
+        ctx.moveTo(x + ux * r * dir * 1.4, y + uy * r * dir * 1.4);
+        ctx.lineTo(x - ux * r * dir + nx * r * 0.9, y - uy * r * dir + ny * r * 0.9);
+        ctx.lineTo(x - ux * r * dir - nx * r * 0.9, y - uy * r * dir - ny * r * 0.9);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (showPct) {
+        ctx.font = `${10 * s}px ${this.C.mono}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const lx = ax + dx / 2 + nx * 13 * s * dir, ly = ay + dy / 2 + ny * 13 * s * dir, txt = Math.round(u) + '%';
+        const w = ctx.measureText(txt).width + 6 * s;
+        ctx.fillStyle = this.C.bg; ctx.globalAlpha = 0.85; ctx.fillRect(lx - w / 2, ly - 7 * s, w, 14 * s); ctx.globalAlpha = 1;
+        ctx.fillStyle = this.C.text; ctx.fillText(txt, lx, ly); ctx.textBaseline = 'alphabetic';
+      }
+    }
   };
 
   Topo.prototype._shape = function (ctx, shape, x, y, r) {

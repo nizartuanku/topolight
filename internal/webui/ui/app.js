@@ -572,7 +572,7 @@
     const siteSel = h('select', { class: 'btn', 'aria-label': 'Site', onchange: e => { state.siteFilter = e.target.value; $('#site-filter').value = state.siteFilter; load(); } },
       h('option', { value: '' }, 'All sites'), ...state.sites.map(s => h('option', { value: s.id, selected: s.id === state.siteFilter }, s.name)));
     const modeSeg = seg([['3d', '3D'], ['2d', '2D']], mode, v => { mode = v; view.opts.mode = v; try { localStorage.setItem('topolight-topo-mode', v); } catch (e) { } });
-    const ovSeg = seg([['status', 'Status'], ['util', 'Utilisation']], overlay, v => { overlay = v; view.opts.overlay = v; });
+    const ovSeg = seg([['status', 'Status'], ['util', 'Utilisation'], ['traffic', 'Traffic']], overlay, v => { overlay = v; view.opts.overlay = v; legendFor(v); });
     const guess = h('label', { class: 'chip', style: 'cursor:pointer' }, h('input', { type: 'checkbox', onchange: e => { showGuess = e.target.checked; view.opts.showGuess = showGuess; } }), 'show low-confidence links');
     const ver = h('span', { class: 'chip' }, '—');
     const bar = h('div', { class: 'topo-bar' }, h('h2', null, 'Topology'), siteSel, modeSeg, ovSeg, guess, h('div', { class: 'spacer' }), ver,
@@ -581,8 +581,19 @@
     const tip = h('div', { class: 'tip', style: 'display:none' });
     const wrap = h('div', { class: 'topo-wrap' }, canvas, tip,
       h('div', { class: 'tiers' }, h('span', null, 'core / router / firewall'), h('span', null, 'distribution'), h('span', null, 'access'), h('span', null, 'ap / server / other')),
-      h('div', { class: 'legend' }, leg('up', 'Up'), leg('degraded', 'Degraded'), leg('down', 'Down'), leg('unreachable', 'Unreachable (suppressed)'), leg('maintenance', 'Maintenance'), h('span', { class: 'hint' }, 'drag = orbit · shift-drag = pan · scroll = zoom · double-click = reset')));
+      h('div', { class: 'legend' }));
     function leg(cls, label) { return h('span', null, h('span', { class: 'sdot ' + cls }), label); }
+    function mark(color, label) { return h('span', null, h('span', { class: 'tmark', style: 'border-left-color:var(' + color + ')' }), label); }
+    // The legend follows the overlay, so what the colours and marks mean is always on screen.
+    function legendFor(v) {
+      const box = wrap.querySelector('.legend'), hint = h('span', { class: 'hint' }, 'drag = orbit · shift-drag = pan · scroll = zoom · double-click = reset');
+      const nodes = [leg('up', 'Up'), leg('degraded', 'Degraded'), leg('down', 'Down'), leg('unreachable', 'Unreachable (suppressed)'), leg('maintenance', 'Maintenance')];
+      if (v === 'traffic') box.replaceChildren(h('span', null, h('b', null, 'Traffic'), ' arrows show the load measured at the last poll, one lane per direction; more and faster arrows mean more load'),
+        mark('--accent', 'under 60% of link speed'), mark('--minor', '60–85%'), mark('--major', 'over 85%'), h('span', null, 'no arrows: under 1%, or not measured'));
+      else if (v === 'util') box.replaceChildren(h('span', null, h('b', null, 'Utilisation'), ' link and device colour by load'), leg('up', 'under 60%'), h('span', null, h('span', { class: 'sdot', style: 'background:var(--minor)' }), '60–85%'), leg('degraded', 'over 85%'), hint);
+      else box.replaceChildren(...nodes, hint);
+    }
+    legendFor(overlay);
     main.append(bar, wrap);
     let side = null, sideHealth = null;
     // hover: the identity line appears at once; the health card follows as

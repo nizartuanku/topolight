@@ -257,21 +257,25 @@ type NeighborObs struct {
 
 // Link joins two interfaces.
 type Link struct {
-	ID         string    `json:"id"`
-	ADevice    string    `json:"a_device"`
-	AIf        string    `json:"a_if"` // interface name
-	BDevice    string    `json:"b_device"`
-	BIf        string    `json:"b_if"`
-	Layer      string    `json:"layer"` // L2
-	Confidence float64   `json:"confidence"`
-	Sources    []string  `json:"sources"`
-	Status     Status    `json:"status"`
-	SpeedMbps  int64     `json:"speed_mbps"`
-	Util       float64   `json:"util_pct"` // max of both directions
-	FirstSeen  time.Time `json:"first_seen"`
-	LastSeen   time.Time `json:"last_seen"`
-	Stale      bool      `json:"stale,omitempty"`
-	Manual     bool      `json:"manual,omitempty"`
+	ID         string   `json:"id"`
+	ADevice    string   `json:"a_device"`
+	AIf        string   `json:"a_if"` // interface name
+	BDevice    string   `json:"b_device"`
+	BIf        string   `json:"b_if"`
+	Layer      string   `json:"layer"` // L2
+	Confidence float64  `json:"confidence"`
+	Sources    []string `json:"sources"`
+	Status     Status   `json:"status"`
+	SpeedMbps  int64    `json:"speed_mbps"`
+	Util       float64  `json:"util_pct"` // max of both directions
+	// Load per direction, as a percentage of the link speed: A to B and B to A.
+	// Each comes from the interface counters of whichever end was polled last.
+	UtilAB    float64   `json:"util_ab_pct"`
+	UtilBA    float64   `json:"util_ba_pct"`
+	FirstSeen time.Time `json:"first_seen"`
+	LastSeen  time.Time `json:"last_seen"`
+	Stale     bool      `json:"stale,omitempty"`
+	Manual    bool      `json:"manual,omitempty"`
 	// External marks a link to a node outside the inventory (unknown neighbour).
 	External     bool   `json:"external,omitempty"`
 	ExternalName string `json:"external_name,omitempty"`

@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 — 2026-12-23
 
+- **New: Traffic overlay on the topology map.** Next to Status and Utilisation there is now Traffic: arrows travel along each link in the direction the load flows, one lane per direction, with the measured percentage beside each lane. More and faster arrows mean more load; the colour changes at 60% and 85% of link speed.
+- Links now carry the load per direction (`util_ab_pct`, `util_ba_pct` in `/api/topology` and the live stream), taken from the interface counters of whichever end was polled. `util_pct` is unchanged.
+- The map legend now follows the selected overlay, so the meaning of the colours and arrows is always on screen.
+- Honest limits: the arrows show a measured rate at the last poll, not individual packets or flows. With reduced motion the arrows stand still and the numbers stay.
 - Docs: the offline install command in `docs/INSTALL.md` put `TOPOLIGHT_TARBALL` before `sudo`, which drops it, so the script downloaded the free edition instead of using the local archive. The variable now follows `sudo`, and the page says this is also how to install a Pro or Team archive.
 - Docs: the PDF datasheet is regenerated from `docs/DATASHEET.md` and describes 0.5 instead of 0.4. It is now `docs/TopoLight-datasheet.pdf`, without a version in the file name. The datasheet gains AI Assist, SIEM export and the report tiers in the editions table.
 

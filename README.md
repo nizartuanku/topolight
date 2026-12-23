@@ -14,7 +14,7 @@ TopoLight watches your switches, routers, firewalls and access points over ICMP 
 
 - **Discovery** — sweep subnets or ranges (ICMP then SNMP with every credential you saved); LLDP/CDP neighbours are followed automatically; manual add for the odd device; ping-only devices for anything without SNMP.
 - **Health** — ICMP RTT/loss/jitter; SNMP sysUpTime, IF-MIB 64-bit counters (bit/s, packets/s, utilisation, errors, drops), HOST-RESOURCES, ENTITY-MIB serial/model; vendor CPU/memory/temperature through built-in profiles (Cisco IOS/NX-OS/ASA, FortiGate, Palo Alto, Juniper, Aruba AOS-S/CX, MikroTik, Huawei, Ubiquiti, net-snmp) plus your own JSON profiles.
-- **Topology** — links synthesised from both ends of every LLDP/CDP observation with a confidence score; roles (core / distribution / access) inferred from the graph; a **3D stacked-disc map** rendered on a plain canvas (no WebGL, no JavaScript framework) with a 2D mode, orbit, zoom, status and utilisation overlays, live updates.
+- **Topology** — links synthesised from both ends of every LLDP/CDP observation with a confidence score; roles (core / distribution / access) inferred from the graph; a **3D stacked-disc map** rendered on a plain canvas (no WebGL, no JavaScript framework) with a 2D mode, orbit, zoom, live updates, and three overlays: status, utilisation, and **traffic** (v0.6), where arrows travel along each link in the direction the load flows, one lane per direction, with the measured percentage beside them.
 - **Intake** — syslog UDP/TCP/TLS (RFC 3164 and 5424, Cisco mnemonics, FortiGate key=value) and SNMP v2c + v3 traps/informs; interesting lines become events (link down/up, config change, BGP/OSPF neighbour, HA state, environment, auth failure, log flood).
 - **Flow** — NetFlow v5/v9, IPFIX and sFlow v5 collection with top talkers, targets, applications, conversations and exporter interfaces per device or for the whole estate, 5 minutes to 24 hours; bounded top-N summaries, so it never eats the disk.
 - **Endpoints** — MAC forwarding tables (Q-BRIDGE/BRIDGE-MIB, Cisco per-VLAN) joined with ARP/ND tables: every MAC with its IP, vendor (embedded IEEE OUI), switch, access port, VLAN and move history — searchable, grouped per port on the device page.
@@ -49,11 +49,11 @@ The installer downloads the release tarball, verifies it against `SHA256SUMS`, c
 Docker (build the image from this repo — a published `hexward/topolight` image follows once it has been through the same checks):
 
 ```sh
-docker build -t topolight:0.5.1 .
+docker build -t topolight:0.6.0 .
 docker run -d --name topolight \
   -p 8433:8433 -p 514:514/udp -p 514:514 -p 162:162/udp -p 2055:2055/udp -p 6343:6343/udp \
   -v topolight-data:/data \
-  topolight:0.5.1
+  topolight:0.6.0
 ```
 
 Or download the tarball from [Releases](https://github.com/nizartuanku/topolight/releases), verify `SHA256SUMS`, and run `./topolight` — everything is flags, `topolight -h` lists them. See [docs/INSTALL.md](docs/INSTALL.md) for systemd, TLS, ports and unprivileged ICMP.
@@ -154,6 +154,7 @@ Read these before you rely on it.
 
 - **Topology comes from LLDP/CDP.** Devices that do not speak either (many ISP CPEs, unmanaged switches) appear only as *external* nodes or via a manual link. Hosts are placed from ARP/FDB on the Endpoints page, which is switch-port accuracy, not a drawn link.
 - **gNMI is beta and Get-only** — no streaming subscriptions yet. Wireless and SD-WAN come from UniFi, Meraki, Cisco WLC, Aruba controllers and FortiGate; Mist, Aruba Central and Omada are not supported.
+- **The Traffic overlay draws a measured rate, not packets.** The arrows show each link's load per direction as a percentage of link speed, from the interface counters at the last poll (60 seconds for uplinks). They do not show individual packets, flows or what the traffic is; that is on the Flows page. A link with under 1% load, or with neither end polled yet, has no arrows. If only one end of a link is monitored, both directions come from that end's in/out counters.
 - **Metrics are 60-second resolution** for 7 days (uplinks and device metrics; other ports at 5 minutes from the start), then 5-minute averages/min/max until the retention limit. Flow summaries are bounded top-N buckets (≈2 MB per exporter per day), not raw records.
 - **Logs are a searchable journal, not a SIEM.** Filter by device, severity, text and time window; no correlation rules, no long-term analytics.
 - **ICMP on Linux needs** either `CAP_NET_RAW` or the unprivileged ping group range (`sysctl net.ipv4.ping_group_range`); the installer sets the capability. On other operating systems TopoLight runs in SNMP-only reachability mode and says so on the Overview.

@@ -58,17 +58,17 @@ curl -fsSL https://raw.githubusercontent.com/nizartuanku/topolight/main/install.
 
 The script downloads the release tarball for your CPU, verifies it against `SHA256SUMS`, installs `/usr/local/bin/topolight`, creates a `topolight` system user, grants the binary `cap_net_raw` (ICMP) and `cap_net_bind_service` (ports 514/162), writes `/etc/topolight/topolight.env` and a hardened systemd unit, and starts the service. Re-running it upgrades the binary and keeps `/var/lib/topolight`.
 
-Offline host: download the tarball on another machine and run `sudo TOPOLIGHT_TARBALL=/path/topolight_0.5.1_linux_amd64.tar.gz sh install.sh`. Keep the variable after `sudo`: placed before it, sudo drops it and the script downloads the free edition instead. Use the same command to install a Pro or Team archive from Whop.
+Offline host: download the tarball on another machine and run `sudo TOPOLIGHT_TARBALL=/path/topolight_0.6.0_linux_amd64.tar.gz sh install.sh`. Keep the variable after `sudo`: placed before it, sudo drops it and the script downloads the free edition instead. Use the same command to install a Pro or Team archive from Whop.
 
 Then open `http://<host>:8433` and follow the wizard. The first request creates the admin user — do this straight away.
 
 ## 3. Install by hand
 
 ```sh
-curl -LO https://github.com/nizartuanku/topolight/releases/download/v0.5.1/topolight_0.5.1_linux_amd64.tar.gz
-curl -LO https://github.com/nizartuanku/topolight/releases/download/v0.5.1/SHA256SUMS
-grep topolight_0.5.1_linux_amd64.tar.gz SHA256SUMS | sha256sum -c -
-tar -xzf topolight_0.5.1_linux_amd64.tar.gz && cd topolight_0.5.1_linux_amd64
+curl -LO https://github.com/nizartuanku/topolight/releases/download/v0.6.0/topolight_0.6.0_linux_amd64.tar.gz
+curl -LO https://github.com/nizartuanku/topolight/releases/download/v0.6.0/SHA256SUMS
+grep topolight_0.6.0_linux_amd64.tar.gz SHA256SUMS | sha256sum -c -
+tar -xzf topolight_0.6.0_linux_amd64.tar.gz && cd topolight_0.6.0_linux_amd64
 sudo install -m 0755 topolight /usr/local/bin/topolight
 sudo setcap 'cap_net_raw,cap_net_bind_service=+ep' /usr/local/bin/topolight   # ICMP + ports < 1024 without root
 topolight -listen 0.0.0.0:8433 -data /var/lib/topolight
@@ -81,10 +81,10 @@ Without `setcap`, either run as root (not recommended), allow unprivileged ICMP 
 ## 4. Docker
 
 ```sh
-docker build -t topolight:0.5.1 .
+docker build -t topolight:0.6.0 .
 docker run -d --name topolight --restart unless-stopped \
   -p 8433:8433 -p 514:514/udp -p 514:514 -p 162:162/udp -p 2055:2055/udp -p 6343:6343/udp -p 6514:6514 \
-  -v topolight-data:/data topolight:0.5.1
+  -v topolight-data:/data topolight:0.6.0
 ```
 
 or `docker compose up -d` with the included `docker-compose.yml`. The container runs as an unprivileged user with the two capabilities set on the binary. If your devices send syslog to the *host* IP, the port mappings above are all you need; with `--network host` the container sees devices' real source addresses, which is what TopoLight uses to match syslog/traps to devices — behind a NAT'd bridge they arrive from the Docker gateway and cannot be matched. **Use `--network host` when you can.**

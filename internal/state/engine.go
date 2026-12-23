@@ -670,6 +670,7 @@ func (e *Engine) updateLinkStatus(i model.Interface, st model.Status, s model.In
 	for _, l := range e.st.Links() {
 		if (l.ADevice == i.DeviceID && strings.EqualFold(l.AIf, i.Name)) || (l.BDevice == i.DeviceID && strings.EqualFold(l.BIf, i.Name)) {
 			lid := l.ID
+			aSide := l.ADevice == i.DeviceID && strings.EqualFold(l.AIf, i.Name)
 			e.st.UpdateLink(lid, func(x *model.Link) {
 				switch st {
 				case model.StatusDown:
@@ -683,6 +684,11 @@ func (e *Engine) updateLinkStatus(i model.Interface, st model.Status, s model.In
 						u = s.OutUtil
 					}
 					x.Util = u
+					if aSide {
+						x.UtilAB, x.UtilBA = s.OutUtil, s.InUtil
+					} else {
+						x.UtilAB, x.UtilBA = s.InUtil, s.OutUtil
+					}
 				}
 			})
 			if ll, err := e.st.Link(lid); err == nil {
